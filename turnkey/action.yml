@@ -7,6 +7,9 @@ inputs:
   private-key:
     description: "Private key of that GitHub App"
     required: true
+  direct-signing:
+    description: "Sign directly on issue_comment instead of rerunning the PR check. Filter the caller to signing and recheck comments on open PRs."
+    default: 'false'
   path-to-document:
     description: "Absolute HTTPS URL of the CLA. Defaults to CLA.md in the calling repository."
     default: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.event.repository.default_branch }}/CLA.md
@@ -15,7 +18,7 @@ runs:
   steps:
     - name: "Mint CLA signatures app token"
       id: app_token
-      if: github.event_name != 'issue_comment'
+      if: github.event_name != 'issue_comment' || inputs.direct-signing == 'true'
       uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
       with:
         app-id: ${{ inputs.app-id }}
@@ -25,7 +28,7 @@ runs:
         permission-contents: write
         permission-members: read
     - name: "Build tkhq member allowlist"
-      if: github.event_name != 'issue_comment'
+      if: github.event_name != 'issue_comment' || inputs.direct-signing == 'true'
       shell: bash
       env:
         GH_TOKEN: ${{ steps.app_token.outputs.token }}
@@ -50,7 +53,7 @@ runs:
         echo "CLA_ALLOWLIST_IDS=${list}" >> "$GITHUB_ENV"
     - name: "CLA Assistant"
       id: cla_action
-      if: github.event_name != 'issue_comment'
+      if: github.event_name != 'issue_comment' || inputs.direct-signing == 'true'
       uses: tkhq/cla-github-action@44731e8bc2120b726d651a1c1d90721411c75eb7
       env:
         GITHUB_TOKEN: ${{ github.token }}
@@ -65,7 +68,7 @@ runs:
         required-base-ref: 'main'
         require-opener-as-author: 'true'
     - name: "Re-run the pull request CLA check"
-      if: github.event_name == 'issue_comment'
+      if: github.event_name == 'issue_comment' && inputs.direct-signing != 'true'
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
