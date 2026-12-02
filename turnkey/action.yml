@@ -8,8 +8,8 @@ inputs:
     description: "Private key of that GitHub App"
     required: true
   direct-signing:
-    description: "Sign directly on issue_comment instead of rerunning the PR check. Filter the caller to signing and recheck comments on open PRs."
-    default: 'false'
+    description: "Filter the caller to signing and recheck comments on open PRs. Set to 'false' to rerun an existing pull_request_target check."
+    default: 'true'
   path-to-document:
     description: "Absolute HTTPS URL of the CLA. Defaults to CLA.md in the calling repository."
     default: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.event.repository.default_branch }}/CLA.md
